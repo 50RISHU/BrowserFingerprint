@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { SIGNALS, collect, lookupIp } from "./fingerprint";
-import FinalHash from "./FinalHash";
-
-const KEY = "fp-baseline";
+import { SIGNALS, collect } from "./fingerprint";
+import Verify from "./verify";
 
 // 5x5 mirrored pattern drawn from the hash
 function Identicon({ id }) {
@@ -91,120 +89,6 @@ function Visual({ name, d }) {
   return <Facts items={Object.entries(d)} />;
 }
 
-const encode = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-function decode(code) {
-  const o = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-  if (!o.id || !o.hashes) throw new Error("bad code");
-  return o;
-}
-
-function readSaved() {
-  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
-}
-
-function Verify({ fp }) {
-  const [ip, setIp] = useState(null);
-  const [status, setStatus] = useState("");
-  const [mode, setMode] = useState("Normal window, VPN off");
-  const [code, setCode] = useState(readSaved);
-  const [mine, setMine] = useState("");
-  const [report, setReport] = useState(null);
-
-  const snapshot = { id: fp.id, mode, ip, hashes: Object.fromEntries(SIGNALS.map((s) => [s.key, fp.results[s.key].hash])) };
-
-  async function checkIp() {
-    setStatus("Looking up your IP…");
-    try {
-      setIp(await lookupIp());
-      setStatus("");
-    } catch {
-      setStatus("IP lookup was blocked or failed. Run the app on localhost, and check ad blockers. You can still compare the other signals.");
-    }
-  }
-
-  async function save() {
-    const text = encode(snapshot);
-    setMine(text);
-    setCode(text);
-    try { localStorage.setItem(KEY, text); } catch { /* storage blocked */ }
-    try {
-      await navigator.clipboard.writeText(text);
-      setStatus("Snapshot saved and copied. Now turn on your VPN or open an incognito window.");
-    } catch {
-      setStatus("Snapshot saved. Select the code below and copy it.");
-    }
-  }
-
-  function compare() {
-    try {
-      setReport({ old: decode(code), now: snapshot });
-      setStatus("");
-    } catch {
-      setReport(null);
-      setStatus("That code is not valid. Copy the whole snapshot code and paste it again.");
-    }
-  }
-
-  let verdict;
-  if (report) {
-    const { old, now } = report;
-    const same = SIGNALS.filter((s) => old.hashes[s.key] === now.hashes[s.key]).length;
-    const ipText = !old.ip || !now.ip
-      ? "IP not compared. Check your IP before saving and before comparing."
-      : old.ip.ip === now.ip.ip
-        ? "Your IP did not change. If the VPN is on, it is not covering this browser."
-        : "Your IP changed, so sites see a different network address.";
-    verdict = (
-      <div className="report">
-        <h3>{old.id === now.id ? "Your fingerprint is the same" : "Your fingerprint changed"}</h3>
-        <p>{same} of {SIGNALS.length} signals match. {ipText}</p>
-        {now.ip?.timeZone && now.ip.timeZone !== Intl.DateTimeFormat().resolvedOptions().timeZone && (
-          <p>Your IP suggests {now.ip.timeZone}, but your browser says {Intl.DateTimeFormat().resolvedOptions().timeZone}. Sites can notice this mismatch.</p>
-        )}
-        <table>
-          <thead><tr><th>Signal</th><th>{old.mode}</th><th>{now.mode}</th><th>Result</th></tr></thead>
-          <tbody>
-            {[["Public IP", old.ip?.ip, now.ip?.ip], ...SIGNALS.map((s) => [s.title, old.hashes[s.key]?.slice(0, 8), now.hashes[s.key]?.slice(0, 8)])].map(([t, a, b]) => (
-              <tr key={t}>
-                <td>{t}</td><td className="mono">{a || "not checked"}</td><td className="mono">{b || "not checked"}</td>
-                <td>{!a || !b ? "skipped" : a === b ? <mark className="same">same</mark> : <mark className="diff">changed</mark>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
-  return (
-    <section className="verify" id="verify">
-      <h2>Test it with a VPN or incognito</h2>
-      <ol>
-        <li>Here, check your IP and save a snapshot.</li>
-        <li>Turn on your VPN, or open this page in an incognito window. Copy the page address to do that.</li>
-        <li>Check your IP again, paste the snapshot code and compare.</li>
-      </ol>
-      <label>What is this run?
-        <select value={mode} onChange={(e) => { setMode(e.target.value); setReport(null); }}>
-          {["Normal window, VPN off", "Normal window, VPN on", "Incognito, VPN off", "Incognito, VPN on"].map((m) => <option key={m}>{m}</option>)}
-        </select>
-      </label>
-      <div className="row">
-        <button onClick={checkIp}>Check my public IP</button>
-        <span>{ip ? `${ip.ip}${ip.country ? `, ${ip.country}` : ""}` : "Sends a request to ipapi.co (or ipify.org)."}</span>
-      </div>
-      <div className="row"><button onClick={save}>Save snapshot</button></div>
-      {mine && <textarea readOnly rows="3" value={mine} aria-label="Your snapshot code" onFocus={(e) => e.target.select()} />}
-      <label>Snapshot to compare against
-        <textarea rows="3" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste the code from your first run" />
-      </label>
-      <div className="row"><button className="primary" onClick={compare} disabled={!code.trim()}>Compare with this run</button></div>
-      <p role="status">{status}</p>
-      {verdict}
-    </section>
-  );
-}
-
 export default function App() {
   const [fp, setFp] = useState(null);
   const run = () => { setFp(null); collect().then(setFp); };
@@ -234,7 +118,7 @@ export default function App() {
           <h1>Your browser fingerprint</h1>
           <p className="mono id">{fp.id}</p>
           <p>Websites can combine these details to recognize you without cookies. Everything below is worked out on your device. Your IP is looked up only if you ask.</p>
-          <div className="row"><a className="button" href="#final">Copy and compare</a><a className="button" href="#verify">Test VPN and incognito</a><button onClick={run}>Read again</button></div>
+          <div className="row"><a className="button" href="#verify">Test VPN and incognito</a><button onClick={run}>Read again</button></div>
         </div>
       </header>
       <div className="grid">
@@ -251,7 +135,6 @@ export default function App() {
           );
         })}
       </div>
-      <FinalHash fp={fp} />
       <Verify fp={fp} />
     </main>
   );

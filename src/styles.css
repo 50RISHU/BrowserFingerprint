@@ -43,25 +43,28 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 mark{color:var(--fg);border-radius:4px;padding:1px 8px}mark.same{background:var(--ok)}mark.diff{background:var(--no)}
 .loading{text-align:center;padding-top:30vh}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.hashfield{flex:1;min-width:min(100%,240px);font:13px ui-monospace,Menlo,monospace;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.node{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;display:flex;flex-direction:column;opacity:.45}
-.node.on{opacity:1;border-color:var(--accent);animation:pop .4s ease-out}
-.pipe{display:flex;justify-content:center;gap:28px;height:28px}
-.pipe i{width:6px;height:6px;border-radius:50%;background:var(--line)}
-.pipe.on i{background:var(--accent);animation:drop .7s linear infinite}.pipe i:nth-child(2){animation-delay:.23s!important}.pipe i:nth-child(3){animation-delay:.46s!important}
-.mixer{align-self:center;border:2px solid var(--line);border-radius:99px;padding:8px 24px;font-weight:700}
-.mixer.on{border-color:var(--accent);animation:pulse .7s ease-in-out infinite}
-.final{display:block;text-align:center;font:600 15px/1.8 ui-monospace,Menlo,monospace;color:var(--accent);overflow-wrap:anywhere}
-.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(28px,1fr));gap:4px}
-.cells span{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:4px;font:12px/1.5 ui-monospace,monospace}
-.cells span b{font-weight:500}
-.cells span.hit{background:var(--ok);animation:flip .3s ease-out}.cells span.miss{background:var(--no);animation:flip .3s ease-out}
 .result{margin-top:12px;border-radius:8px;padding:14px;animation:pop .4s ease-out}.result h3{margin:0 0 4px}
 .result.good{background:var(--ok)}.result.bad{background:var(--no);animation:shake .4s}
 @keyframes pop{from{transform:scale(.85)}60%{transform:scale(1.05)}}
-@keyframes drop{from{transform:translateY(0);opacity:1}to{transform:translateY(22px);opacity:.2}}
-@keyframes pulse{50%{transform:scale(1.08)}}
-@keyframes flip{from{transform:rotateX(90deg)}}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* VPN / incognito test */
+.verify .hint{color:var(--mute)}
+.verify ol{padding-left:20px}.verify li{margin-bottom:2px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.steps button{display:flex;gap:10px;align-items:center;text-align:left;min-width:0}
+.steps b{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line)}
+.steps small{display:block;color:var(--mute)}
+.steps button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.steps button[aria-pressed="true"] b{background:var(--accent);border-color:var(--accent);color:var(--on)}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{font-weight:600;padding:0 4px}
+.verify label.toggle{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.toggle input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.verify>button.primary{align-self:flex-start}
+summary{cursor:pointer}
+.report{display:flex;flex-direction:column;gap:10px}.report .result{margin:0}
+
+.codebox{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.codebox label{align-self:stretch}
+.verify>button{align-self:flex-start}
+.scroll{overflow-x:auto}th small{display:block;font-weight:400;color:var(--mute)}
