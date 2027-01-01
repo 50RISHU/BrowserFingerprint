@@ -136,8 +136,8 @@ export default function App() {
           );
         })}
       </div>
-      <Guide />
       <Verify fp={fp} />
+      <Guide />
     </main>
   );
 }
