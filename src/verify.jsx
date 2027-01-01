@@ -1,16 +1,11 @@
 import { useState } from "react";
 import { SIGNALS, lookupIp } from "./fingerprint";
 
-const KEY = "fp-baseline";
-
 const encode = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function decode(code) {
   const o = JSON.parse(decodeURIComponent(escape(atob(code.replace(/\s/g, "")))));
   if (!o.id || !o.hashes) throw new Error("bad code");
   return o;
-}
-function readSaved() {
-  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
 }
 const describe = (vpn, incognito) =>
   `${incognito ? "Incognito" : "Normal window"}, VPN ${vpn ? "on" : "off"}`;
@@ -24,6 +19,8 @@ function Toggle({ label, checked, onChange }) {
   );
 }
 
+const NAMES = { timeZone: "Time zone", languages: "Languages", dateFormat: "Date format" };
+
 function Report({ olds, now }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const ipState = (old) => (!old.ip || !now.ip ? "Not checked" : old.ip.ip === now.ip.ip ? "Same" : "Changed");
@@ -35,24 +32,42 @@ function Report({ olds, now }) {
       {olds.map((old, i) => {
         const changed = SIGNALS.filter((s) => old.hashes[s.key] !== now.hashes[s.key]);
         const same = old.id === now.id;
+        const values = ["timeZone", "languages", "dateFormat"].filter(
+          (k) => old.locale && old.locale[k] !== now.locale[k]
+        );
         return (
-          <div key={i} className={same ? "result good" : "result bad"}>
-            <h3>Code {i + 1} ({old.mode}): {same ? "same fingerprint" : "fingerprint changed"}</h3>
+          <article key={i} className={same ? "card good" : "card bad"}>
+            <h3>Code {i + 1} details</h3>
+            <dl>
+              <div><dt>Browsing method</dt><dd>{old.mode}</dd></div>
+              <div><dt>Status</dt><dd><b>{same ? "Fingerprint is the same" : "Fingerprint changed"}</b></dd></div>
+              <div><dt>Changed</dt><dd>{changed.map((s) => s.title).join(", ") || (same ? "Nothing" : "Only how the ID is calculated")}</dd></div>
+              {values.map((k) => (
+                <div key={k}><dt>{NAMES[k]}</dt><dd>{old.locale[k]} → {now.locale[k]}</dd></div>
+              ))}
+              <div><dt>IP address</dt><dd>{ipState(old)}</dd></div>
+            </dl>
+            <h4>Compared with (this window)</h4>
+            <dl>
+              <div><dt>Browsing method</dt><dd>{now.mode}</dd></div>
+            </dl>
             <p>
+              <b>What it means: </b>
               {same
-                ? "You can still be recognised."
-                : `Changed: ${changed.map((s) => s.title).join(", ") || "the way the ID is calculated"}.`}
+                ? "A website could still recognise you as the same visitor."
+                : `${SIGNALS.length - changed.length} of ${SIGNALS.length} signals still match, so a website may still be able to link both visits.`}
             </p>
             {now.mode.includes("VPN on") && old.mode.includes("VPN off") && ipState(old) === "Same" && (
               <p>Your IP did not change, so the VPN is not covering this browser.</p>
             )}
-          </div>
+          </article>
         );
       })}
       {now.ip?.timeZone && now.ip.timeZone !== zone && (
         <p className="hint">Your IP points to {now.ip.timeZone}, but your browser says {zone}. Websites can notice this.</p>
       )}
-      <p className="hint">Each column is compared with this run: {now.mode}.</p>
+      <h3>Signal by signal</h3>
+      <p className="hint">"Same" means that signal matches this window.</p>
       <div className="scroll">
         <table>
           <thead>
@@ -80,12 +95,12 @@ function Report({ olds, now }) {
 }
 
 export default function Verify({ fp }) {
-  const [step, setStep] = useState(() => (readSaved() ? 2 : 1));
+  const [step, setStep] = useState(1);
   const [vpn, setVpn] = useState(false);
   const [incognito, setIncognito] = useState(false);
   const [useIp, setUseIp] = useState(true);
   const [mine, setMine] = useState("");
-  const [inputs, setInputs] = useState(() => [readSaved()]);
+  const [inputs, setInputs] = useState([""]);
   const [report, setReport] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -103,6 +118,7 @@ export default function Verify({ fp }) {
       id: fp.id,
       mode: describe(vpn, incognito),
       ip,
+      locale: fp.results.locale.data,
       hashes: Object.fromEntries(SIGNALS.map((s) => [s.key, fp.results[s.key].hash])),
     };
   }
@@ -112,8 +128,6 @@ export default function Verify({ fp }) {
     reset();
     const code = encode(await snapshot());
     setMine(code);
-    setInputs((list) => [code, ...list.slice(1)]);
-    try { localStorage.setItem(KEY, code); } catch { /* storage blocked */ }
     setBusy(false);
   }
 
@@ -164,11 +178,11 @@ export default function Verify({ fp }) {
     <section className="verify" id="verify">
       <div>
         <h2>Can a VPN or incognito hide you?</h2>
-        <p className="hint">Take a code now, change how you browse, then compare. It takes about a minute.</p>
+        <p className="hint">Save a code of how you look now, change how you browse, then compare the two.</p>
       </div>
 
       <div className="steps">
-        {[[1, "Get your code", "Before the change"], [2, "Compare", "After the change"]].map(([n, title, sub]) => (
+        {[[1, "Save a code", "Before you change"], [2, "Compare", "After you change"]].map(([n, title, sub]) => (
           <button key={n} aria-pressed={step === n} disabled={busy} onClick={() => { setStep(n); setMessage(""); }}>
             <b>{n}</b>
             <span>{title}<small>{sub}</small></span>
@@ -179,9 +193,11 @@ export default function Verify({ fp }) {
       {step === 1 ? (
         <>
           <ol>
-            <li>Start in a normal window with your VPN off.</li>
-            <li>Press <b>Create my code</b>, then <b>Copy code</b>.</li>
-            <li>Keep it, then turn on your VPN or open this page in an incognito window.</li>
+            <li><b>Start normal:</b> use a normal window with your VPN off.</li>
+            <li><b>Create:</b> tick what is on, then press <b>Create my code</b>.</li>
+            <li><b>Copy:</b> press <b>Copy code</b> and paste it into a note. This site does not save it.</li>
+            <li><b>Change:</b> turn on your VPN, or open this page in an incognito window.</li>
+            <li><b>Continue:</b> open <b>step 2</b> there.</li>
           </ol>
           {options}
           {!mine ? (
@@ -202,11 +218,11 @@ export default function Verify({ fp }) {
       ) : (
         <>
           <ol>
-            <li>Make your change first: VPN on, incognito, or both.</li>
-            <li>Paste the code from step 1. Incognito starts empty, so you need to paste it there.</li>
-            <li>To compare more setups at once, press <b>Add another code</b>.</li>
-            <li>Tick what is on now, then press <b>Compare</b>.</li>
+            <li><b>Paste:</b> put the code from your note into <b>Code 1</b>.</li>
+            <li><b>Tick:</b> mark what is on in this window.</li>
+            <li><b>Compare:</b> press <b>Compare</b> and read the result below.</li>
           </ol>
+          <p className="hint">To compare more than one setup, press <b>Add another code</b> (up to 3).</p>
           {inputs.map((value, i) => (
             <div className="codebox" key={i}>
               <label className="field">

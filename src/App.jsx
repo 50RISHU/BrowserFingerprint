@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { SIGNALS, collect } from "./fingerprint";
 import Verify from "./verify";
+import Guide from "./Guide";
 
 // 5x5 mirrored pattern drawn from the hash
 function Identicon({ id }) {
@@ -118,7 +119,7 @@ export default function App() {
           <h1>Your browser fingerprint</h1>
           <p className="mono id">{fp.id}</p>
           <p>Websites can combine these details to recognize you without cookies. Everything below is worked out on your device. Your IP is looked up only if you ask.</p>
-          <div className="row"><a className="button" href="#verify">Test VPN and incognito</a><button onClick={run}>Read again</button></div>
+          <div className="row"><a className="button" href="#verify">Test VPN and incognito</a><a href="#guide">How it works</a><button onClick={run}>Read again</button></div>
         </div>
       </header>
       <div className="grid">
@@ -135,6 +136,7 @@ export default function App() {
           );
         })}
       </div>
+      <Guide />
       <Verify fp={fp} />
     </main>
   );

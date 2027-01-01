@@ -68,3 +68,9 @@ summary{cursor:pointer}
 .codebox{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.codebox label{align-self:stretch}
 .verify>button{align-self:flex-start}
 .scroll{overflow-x:auto}th small{display:block;font-weight:400;color:var(--mute)}
+.card{border:1px solid var(--line);border-left:6px solid;border-radius:8px;padding:14px;min-width:0}
+.verify .card{background:var(--bg)}.card.good{border-left-color:#2f9e63}.card.bad{border-left-color:#d98a1f}
+.card h3{margin:0 0 6px}.card h4{margin:14px 0 4px}.card p{margin-top:10px}
+header .row>a:not(.button){color:var(--accent)}
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.docs>div{min-width:0}.docs h3{margin:0 0 4px;font-size:15px}.docs p,.docs li{color:var(--mute)}.verify .docs ol,.verify .docs ul{padding-left:20px}

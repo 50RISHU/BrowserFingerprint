@@ -11,4 +11,4 @@ Open the localhost address Vite prints. To deploy, run `npm run build` and host 
 
 ## Privacy
 
-Signals are computed in the browser. "Check my public IP" contacts ipapi.co, falling back to api.ipify.org. The last snapshot is kept in localStorage.
+Signals are computed in the browser. "Check my public IP" contacts ipapi.co, falling back to api.ipify.org. Nothing is saved in the browser; snapshot codes move only by copy and paste.
