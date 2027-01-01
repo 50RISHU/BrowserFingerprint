@@ -74,3 +74,49 @@ summary{cursor:pointer}
 header .row>a:not(.button){color:var(--accent)}
 .docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
 .docs>div{min-width:0}.docs h3{margin:0 0 4px;font-size:15px}.docs p,.docs li{color:var(--mute)}.verify .docs ol,.verify .docs ul{padding-left:20px}
+
+/* ---------- responsive ---------- */
+summary,header .row>a:not(.button){padding-block:9px}
+.verify label.toggle{min-height:40px}
+.button{display:inline-block;text-align:center}
+.scroll th:first-child,.scroll td:first-child{position:sticky;left:0;background:var(--card)}
+
+/* touch screens: bigger tap targets, no zoom-on-focus in iOS */
+@media (pointer:coarse){
+  button,.button,summary{min-height:44px}
+  select,textarea{font-size:16px}
+}
+
+/* tablets and small laptops */
+@media (max-width:900px){
+  main{padding-block:20px 40px}
+}
+
+/* phones */
+@media (max-width:560px){
+  body{font-size:14px}
+  header{flex-direction:column;align-items:stretch;text-align:center;gap:14px}
+  header>div{min-width:0}
+  .identicon{width:104px;height:104px;align-self:center}
+  header .row{flex-direction:column;align-items:stretch}
+  article,.verify{padding:14px}
+  .card{padding:12px}
+  .verify>button,.verify>button.primary{align-self:stretch}
+  .verify .row>button{flex:1 1 100%}
+  .codebox>button{align-self:stretch}
+  .card dl div{flex-direction:column;gap:0}
+  .card dt{max-width:none}
+  .card dd{text-align:left}
+  th,td{padding:6px 4px}
+  mark{padding:1px 5px}
+}
+
+/* very narrow (280px foldables) */
+@media (max-width:360px){
+  .steps{grid-template-columns:1fr}
+  .bar{grid-template-columns:minmax(0,1fr) auto}
+  .bar meter{grid-column:1/-1;order:3}
+  dl div{flex-direction:column;gap:0}
+  dt{max-width:none}
+  dd{text-align:left}
+}
